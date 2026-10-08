@@ -1,0 +1,28 @@
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Database credentials and secret keys
+config.py
+.env
+
+# Uploaded complaint photographs
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Mac system files
+.DS_Store
+
+# Windows system files
+Thumbs.db
+
+# VS Code settings
+.vscode/
+
+# Logs
+*.log
