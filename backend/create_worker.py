@@ -1,8 +1,6 @@
 
 from app import app
-from models import db, User
-from db_helpers import get_user_by_email
-from werkzeug.security import generate_password_hash
+from db_helpers import get_user_by_email, create_user
 from getpass import getpass
 
 
@@ -27,16 +25,7 @@ with app.app_context():
         print("This email is already registered.")
 
     else:
-        # Create the worker
-        worker = User(
-            name=name,
-            email=email,
-            password_hash=generate_password_hash(password),
-            role="worker"
-        )
-
-        # Save the worker in MySQL
-        db.session.add(worker)
-        db.session.commit()
+        # Create the worker and save it in MongoDB
+        create_user(name, email, password, "worker")
 
         print("Worker account created successfully!")

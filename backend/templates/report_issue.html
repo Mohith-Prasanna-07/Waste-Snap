@@ -1,127 +1,102 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
+{% block title %}Report an Issue | WasteSnap{% endblock %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
+{% block content %}
 
-    <title>Report Issue - WASTE SNAP</title>
+<main class="page page-narrow">
 
-    <!-- Bootstrap CSS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-</head>
-
-<body class="bg-light">
-
-    <div class="container mt-5">
-
-        <div class="card p-4 mx-auto"
-             style="max-width: 550px;">
-
-            <h2 class="mb-4">Report a Civic Issue</h2>
-
-            <!-- Display Flask messages -->
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endwith %}
-
-            <form action="{{ url_for('complaints.report_issue') }}"
-                  method="POST"
-                  enctype="multipart/form-data">
-
-                <!-- Issue Type -->
-                <div class="mb-3">
-                    <label class="form-label">Issue Type</label>
-
-                    <select name="type"
-                            class="form-select"
-                            required>
-
-                        <option value="">Select issue</option>
-                        <option value="garbage">Garbage</option>
-                        <option value="pothole">Pothole</option>
-                    </select>
-                </div>
-
-                <!-- Description -->
-                <div class="mb-3">
-                    <label class="form-label">Description</label>
-
-                    <textarea name="description"
-                              class="form-control"
-                              rows="4"
-                              required></textarea>
-                </div>
-
-                <!-- Location -->
-                <div class="mb-3">
-                    <label class="form-label">Location</label>
-
-                    <input type="text"
-                           name="location"
-                           class="form-control"
-                           maxlength="255"
-                           placeholder="Enter street or area"
-                           required>
-                </div>
-
-                <!-- Image Upload -->
-                <div class="mb-3">
-                    <label class="form-label">
-                        Upload Photograph
-                    </label>
-
-                    <input type="file"
-                           name="image"
-                           id="image"
-                           class="form-control"
-                           accept=".jpg,.jpeg,.png,.webp"
-                           required>
-                </div>
-
-                <!-- Image Preview -->
-                <img id="preview"
-                     class="img-fluid mb-3"
-                     style="max-height: 250px;"
-                     hidden
-                     alt="Selected image preview">
-
-                <button type="submit"
-                        class="btn btn-success w-100">
-                    Submit Complaint
-                </button>
-
-            </form>
-
+    <div class="page-header">
+        <div>
+            <h1>Report an issue</h1>
+            <p>Tell us about the waste problem and add a photo.</p>
         </div>
+    </div>
+
+    <div class="card">
+
+        <form
+            class="app-form"
+            action="{{ url_for('complaints.report_issue') }}"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            <div class="form-group">
+                <label for="type">Issue type</label>
+
+                <select name="type" id="type" required>
+                    <option value="">Select issue type</option>
+                    {% for issue_type in issue_types %}
+                        <option value="{{ issue_type }}">{{ issue_type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="location">Location</label>
+
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    maxlength="255"
+                    placeholder="Street or area"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="5"
+                    maxlength="2000"
+                    placeholder="Describe the problem..."
+                    required
+                ></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="image">Photo (JPG, PNG or WEBP)</label>
+
+                <input
+                    type="file"
+                    id="image"
+                    name="image"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    required
+                >
+            </div>
+
+            <img id="preview" class="preview" hidden alt="Selected photo preview">
+
+            <button type="submit" class="btn btn-block">
+                Submit report <i class="fa-solid fa-arrow-right"></i>
+            </button>
+
+        </form>
 
     </div>
 
-    <!-- Preview the selected photograph -->
-    <script>
-        document.getElementById("image")
-            .addEventListener("change", function () {
+</main>
 
-                const file = this.files[0];
-                const preview = document.getElementById("preview");
+<script>
+    // Preview the selected photograph
+    document.getElementById("image").addEventListener("change", function () {
 
-                if (file) {
-                    preview.src = URL.createObjectURL(file);
-                    preview.hidden = false;
-                } else {
-                    preview.hidden = true;
-                }
-            });
-    </script>
+        var file = this.files[0];
+        var preview = document.getElementById("preview");
 
-</body>
-</html>
+        if (file) {
+            preview.src = URL.createObjectURL(file);
+            preview.hidden = false;
+        } else {
+            preview.hidden = true;
+        }
+    });
+</script>
+
+{% endblock %}

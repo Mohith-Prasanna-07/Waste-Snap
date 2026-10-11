@@ -22,6 +22,17 @@ from db_helpers import create_complaint, get_complaints_by_user
 # Create Blueprint
 complaints_bp = Blueprint("complaints", __name__)
 
+# Complaint types shown in the report form
+ISSUE_TYPES = [
+    "Garbage accumulation",
+    "Illegal dumping",
+    "Overflowing bin",
+    "Plastic waste",
+    "Construction waste",
+    "Pothole",
+    "Other"
+]
+
 # Allowed photograph formats
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
@@ -40,7 +51,10 @@ def report_issue():
 
     # Display the reporting form
     if request.method == "GET":
-        return render_template("report_issue.html")
+        return render_template(
+            "report_issue.html",
+            issue_types=ISSUE_TYPES
+        )
 
     # Read information from the form
     issue_type = request.form.get("type", "").strip()
@@ -49,12 +63,16 @@ def report_issue():
     image = request.files.get("image")
 
     # Validate required fields
-    if issue_type not in {"garbage", "pothole"}:
+    if issue_type not in ISSUE_TYPES:
         flash("Please select a valid issue type.", "danger")
         return redirect(url_for("complaints.report_issue"))
 
     if not description or not location:
         flash("Please fill in all fields.", "danger")
+        return redirect(url_for("complaints.report_issue"))
+
+    if len(description) > 2000:
+        flash("Description is too long.", "danger")
         return redirect(url_for("complaints.report_issue"))
 
     if len(location) > 255:
@@ -91,7 +109,7 @@ def report_issue():
 
     image.save(os.path.join(upload_folder, filename))
 
-    # Save complaint details in MySQL
+    # Save complaint details in MongoDB
     create_complaint(
         user_id=current_user.id,
         issue_type=issue_type,

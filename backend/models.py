@@ -1,199 +1,89 @@
 
-from datetime import datetime
-from flask_sqlalchemy import SQLAlchemy
+from bson import ObjectId
+from bson.errors import InvalidId
 from flask_login import UserMixin
-
-# Database object shared across the application
-db = SQLAlchemy()
+from pymongo import MongoClient
 
 
 # -----------------------------------------
-# USERS TABLE
+# MONGODB CONNECTION
 # -----------------------------------------
 
-class User(UserMixin, db.Model):
-
-    __tablename__ = "users"
-
-    id = db.Column(db.Integer, primary_key=True)
-
-    name = db.Column(db.String(100), nullable=False)
-
-    email = db.Column(
-        db.String(150),
-        unique=True,
-        nullable=False
-    )
-
-    # Store hashed passwords, not plain text
-    password_hash = db.Column(
-        db.String(255),
-        nullable=False
-    )
-
-    # citizen, admin, worker, or company
-    role = db.Column(
-        db.String(20),
-        nullable=False,
-        default="citizen"
-    )
-
-    created_at = db.Column(
-        db.DateTime,
-        default=datetime.now,
-        nullable=False
-    )
+# These are filled in by init_db_connection() when the app starts
+client = None
+db = None
 
 
-# -----------------------------------------
-# COMPLAINTS TABLE
-# -----------------------------------------
+def init_db_connection(app):
 
-class Complaint(db.Model):
+    global client, db
 
-    __tablename__ = "complaints"
+    uri = app.config["MONGODB_URI"]
 
-    id = db.Column(
-        db.Integer,
-        primary_key=True
-    )
+    if not uri:
+        raise RuntimeError(
+            "MONGODB_URI is missing. Copy .env.example to .env "
+            "and add the Atlas connection string."
+        )
 
-    # Citizen who submitted the complaint
-    user_id = db.Column(
-        db.Integer,
-        db.ForeignKey("users.id"),
-        nullable=False
-    )
+    client = MongoClient(uri, serverSelectionTimeoutMS=5000)
 
-    # Complaint type: garbage or pothole
-    type = db.Column(
-        db.String(20),
-        nullable=False
-    )
+    db = client[app.config["MONGODB_DATABASE"]]
 
-    # Description of the reported issue
-    description = db.Column(
-        db.Text,
-        nullable=False
-    )
 
-    # Location entered manually by the citizen
-    location = db.Column(
-        db.String(255),
-        nullable=False
-    )
+def get_db():
 
-    # Original photograph uploaded by the citizen
-    # Only the filename is saved in MySQL
-    image_filename = db.Column(
-        db.String(255),
-        nullable=True
-    )
+    if db is None:
+        raise RuntimeError("Database is not connected yet.")
 
-    # Complaint status:
-    # Submitted -> Verified -> Assigned
-    # -> In Progress -> Resolved
-    status = db.Column(
-        db.String(30),
-        nullable=False,
-        default="Submitted"
-    )
+    return db
 
-    # True when the worker has completed the job
-    # False when work has not been completed
-    worker_done = db.Column(
-        db.Boolean,
-        nullable=False,
-        default=False
-    )
 
-    # Photograph uploaded by the worker
-    # showing that the issue has been fixed
-    # Only the filename is saved in MySQL
-    resolution_image_filename = db.Column(
-        db.String(255),
-        nullable=True
-    )
+# Convert text into a MongoDB ObjectId (None if it is not valid)
+def to_object_id(value):
 
-    # Worker assigned to the complaint by admin
-    # Initially NULL until someone is assigned
-    assigned_worker_id = db.Column(
-        db.Integer,
-        db.ForeignKey("users.id"),
-        nullable=True
-    )
+    try:
+        return ObjectId(str(value))
 
-    # Date and time the complaint was submitted
-    created_at = db.Column(
-        db.DateTime,
-        default=datetime.now,
-        nullable=False
-    )
-
-    # Updated automatically when complaint changes
-    updated_at = db.Column(
-        db.DateTime,
-        default=datetime.now,
-        onupdate=datetime.now,
-        nullable=False
-    )
+    except (InvalidId, TypeError):
+        return None
 
 
 # -----------------------------------------
-# PAYMENTS TABLE
+# DATABASE COLLECTIONS
+# -----------------------------------------
+#
+# users
+#   name, email (unique), password_hash,
+#   role (citizen / worker / admin / company), created_at
+#
+# complaints
+#   user_id, type, description, location,
+#   image_filename, status, worker_done,
+#   resolution_image_filename, assigned_worker_id,
+#   created_at, updated_at
+#
+# status flow:
+#   Submitted -> Verified -> Assigned -> In Progress -> Resolved
+#
+# payments (added with the company feature)
+#   company_id, worker_id, amount, status,
+#   reference, note, created_at
+
+
+# -----------------------------------------
+# USER CLASS (needed by Flask-Login)
 # -----------------------------------------
 
-class Payment(db.Model):
+class User(UserMixin):
 
-    __tablename__ = "payments"
+    def __init__(self, document):
 
-    id = db.Column(
-        db.Integer,
-        primary_key=True
-    )
+        # MongoDB _id becomes a text id such as "65f1..."
+        self.id = str(document["_id"])
 
-    # Company associated with the payment
-    company_id = db.Column(
-        db.Integer,
-        db.ForeignKey("users.id"),
-        nullable=False
-    )
-
-    # Worker associated with the payment (optional)
-    worker_id = db.Column(
-        db.Integer,
-        db.ForeignKey("users.id"),
-        nullable=True
-    )
-
-    # Payment amount, with two decimal places
-    amount = db.Column(
-        db.Numeric(10, 2),
-        nullable=False
-    )
-
-    # Payment status: paid or pending
-    status = db.Column(
-        db.String(20),
-        nullable=False,
-        default="pending"
-    )
-
-    # Payment reference number
-    reference = db.Column(
-        db.String(100),
-        nullable=True
-    )
-
-    # Additional payment information
-    note = db.Column(
-        db.Text,
-        nullable=True
-    )
-
-    # Date and time payment record was created
-    created_at = db.Column(
-        db.DateTime,
-        default=datetime.now,
-        nullable=False
-    )
+        self.name = document.get("name", "")
+        self.email = document.get("email", "")
+        self.password_hash = document.get("password_hash", "")
+        self.role = document.get("role", "citizen")
+        self.created_at = document.get("created_at")

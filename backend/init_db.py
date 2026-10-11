@@ -2,14 +2,24 @@
 # Import our Flask application
 from app import app
 
-# Import models so SQLAlchemy knows the tables
-from models import db, User, Complaint, Payment
+from models import get_db
 
 
 # Connect to the Flask application
 with app.app_context():
 
-    # Create tables that do not already exist
-    db.create_all()
+    database = get_db()
 
-    print("WASTE SNAP database tables created!")
+    # Two accounts cannot share the same email
+    database.users.create_index("email", unique=True)
+
+    # Speed up the dashboard searches
+    database.complaints.create_index("user_id")
+    database.complaints.create_index("assigned_worker_id")
+    database.complaints.create_index("status")
+
+    # One payment per complaint
+    database.payments.create_index("complaint_id", unique=True)
+    database.payments.create_index("company_id")
+
+    print("WASTE SNAP database indexes created!")

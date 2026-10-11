@@ -1,343 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, photo %}
 
-<!DOCTYPE html>
-<html lang="en">
+{% block title %}Worker Dashboard | WasteSnap{% endblock %}
 
-<head>
-    <meta charset="UTF-8">
+{% block content %}
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
+<main class="page">
 
-    <title>Worker Dashboard - WASTE SNAP</title>
-
-    <!-- Bootstrap 5 CSS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-</head>
-
-<body class="bg-light">
-
-    <div class="container mt-5 mb-5">
-
-        <!-- Dashboard Heading -->
-        <h2>WASTE SNAP - Worker Dashboard</h2>
-
-        <p>
-            Welcome, {{ current_user.name }}!
-        </p>
-
-        <p class="text-muted">
-            View and manage your assigned complaints.
-        </p>
-
-        <!-- Display Flask Messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-
-            {% for category, message in messages %}
-
-                <div class="alert alert-{{ category }}">
-                    {{ message }}
-                </div>
-
-            {% endfor %}
-
-        {% endwith %}
-
-
-        <!-- Logout Button -->
-        <form
-            action="{{ url_for('auth.logout') }}"
-            method="POST"
-            class="mb-4"
-        >
-
-            <button
-                type="submit"
-                class="btn btn-danger"
-            >
-                Logout
-            </button>
-
-        </form>
-
-
-        <!-- Assigned Complaints -->
-        <h4 class="mb-3">
-            My Assigned Complaints
-        </h4>
-
-
-        <!-- Loop Through Worker Complaints -->
-        {% for complaint in complaints %}
-
-            <div class="card mb-3 shadow-sm">
-
-                <div class="card-body">
-
-                    <!-- Complaint Heading -->
-                    <h5 class="card-title">
-
-                        Complaint #{{ complaint.id }}
-                        - {{ complaint.type | capitalize }}
-
-                    </h5>
-
-
-                    <!-- Description -->
-                    <p>
-                        <strong>Description:</strong>
-                        {{ complaint.description }}
-                    </p>
-
-
-                    <!-- Location -->
-                    <p>
-                        <strong>Location:</strong>
-                        {{ complaint.location }}
-                    </p>
-
-
-                    <!-- Submission Date -->
-                    <p>
-                        <strong>Submitted On:</strong>
-
-                        {{ complaint.created_at.strftime('%d %b %Y') }}
-                    </p>
-
-
-                    <!-- Complaint Status -->
-                    <p>
-                        <strong>Status:</strong>
-
-                        {% if complaint.status == "Assigned" %}
-
-                            <span class="badge bg-primary">
-                                Assigned
-                            </span>
-
-                        {% elif complaint.status == "In Progress" %}
-
-                            <span class="badge bg-warning text-dark">
-                                In Progress
-                            </span>
-
-                        {% elif complaint.status == "Resolved" %}
-
-                            <span class="badge bg-success">
-                                Resolved
-                            </span>
-
-                        {% else %}
-
-                            <span class="badge bg-secondary">
-                                {{ complaint.status }}
-                            </span>
-
-                        {% endif %}
-
-                    </p>
-
-
-                    <!-- Original Complaint Photograph -->
-                    {% if complaint.image_filename %}
-
-                        <div class="mb-3">
-
-                            <p>
-                                <strong>
-                                    Original Issue Photograph:
-                                </strong>
-                            </p>
-
-                            <img
-                                src="{{ url_for('static', filename='uploads/' ~ complaint.image_filename) }}"
-                                alt="Original complaint photograph"
-                                class="img-fluid rounded"
-                                style="max-height: 250px;"
-                            >
-
-                        </div>
-
-                    {% endif %}
-
-
-                    <hr>
-
-
-                    <!-- WORKER ACTIONS -->
-
-
-                    <!-- CASE 1: Complaint Assigned -->
-                    {% if complaint.status == "Assigned" %}
-
-                        <!-- Start Work Button -->
-                        <form
-                            action="{{ url_for('workers.start_work', complaint_id=complaint.id) }}"
-                            method="POST"
-                        >
-
-                            <button
-                                type="submit"
-                                class="btn btn-success"
-                            >
-                                Start Work
-                            </button>
-
-                        </form>
-
-
-                    <!-- CASE 2: Work In Progress -->
-                    {% elif complaint.status == "In Progress" %}
-
-
-                        <!-- Worker Already Completed Work -->
-                        {% if complaint.worker_done %}
-
-                            <div class="alert alert-success">
-
-                                Work completed successfully!
-
-                                <br>
-
-                                Awaiting admin verification
-                                and resolution.
-
-                            </div>
-
-
-                        <!-- Worker Has Not Completed Work -->
-                        {% else %}
-
-                            <h6 class="mb-3">
-                                Complete Assigned Work
-                            </h6>
-
-                            <p class="text-muted">
-                                Upload a photograph showing
-                                that the issue has been fixed
-                                before marking the job as done.
-                            </p>
-
-
-                            <!-- Completion Photo Upload Form -->
-                            <form
-                                action="{{ url_for('workers.mark_done', complaint_id=complaint.id) }}"
-                                method="POST"
-                                enctype="multipart/form-data"
-                            >
-
-                                <div class="mb-3">
-
-                                    <label class="form-label">
-
-                                        <strong>
-                                            Upload Photo of Fixed Issue
-                                        </strong>
-
-                                    </label>
-
-
-                                    <!-- Mandatory Photograph -->
-                                    <input
-                                        type="file"
-                                        name="fixed_image"
-                                        class="form-control"
-                                        accept=".jpg,.jpeg,.png,.webp"
-                                        required
-                                    >
-
-
-                                    <small class="text-muted">
-
-                                        Accepted formats:
-                                        JPG, JPEG, PNG, WEBP.
-
-                                        Maximum size: 5 MB.
-
-                                    </small>
-
-                                </div>
-
-
-                                <!-- Upload Photo and Mark Done -->
-                                <button
-                                    type="submit"
-                                    class="btn btn-success"
-                                >
-
-                                    Upload Photo & Mark Done
-
-                                </button>
-
-                            </form>
-
-                        {% endif %}
-
-
-                    <!-- CASE 3: Complaint Resolved -->
-                    {% elif complaint.status == "Resolved" %}
-
-                        <div class="alert alert-success">
-
-                            This complaint has been
-                            successfully resolved.
-
-                        </div>
-
-
-                    {% endif %}
-
-
-                    <!-- Display Completion Photograph -->
-                    <!-- Visible after worker uploads it -->
-                    {% if complaint.resolution_image_filename %}
-
-                        <div class="mt-4">
-
-                            <h6>
-                                Completion Photograph
-                            </h6>
-
-                            <p class="text-muted">
-
-                                Photograph uploaded after
-                                the issue was fixed.
-
-                            </p>
-
-                            <img
-                                src="{{ url_for('static', filename='uploads/' ~ complaint.resolution_image_filename) }}"
-                                alt="Completed work photograph"
-                                class="img-fluid rounded"
-                                style="max-height: 250px;"
-                            >
-
-                        </div>
-
-                    {% endif %}
-
-
-                </div>
-
-            </div>
-
-
-        {% else %}
-
-            <!-- No Assigned Complaints -->
-            <div class="alert alert-info">
-
-                No complaints have been
-                assigned to you yet.
-
-            </div>
-
-        {% endfor %}
-
-
+    <div class="page-header">
+        <div>
+            <h1>My tasks</h1>
+            <p>Complaints assigned to you by the admin.</p>
+        </div>
     </div>
 
-</body>
-</html>
+    {% for complaint in complaints %}
+
+        <div class="card">
+
+            <div class="complaint-head">
+                <h3>{{ complaint.type }} <span class="muted">· #{{ complaint.id[-6:] }}</span></h3>
+                {{ status_badge(complaint.status) }}
+            </div>
+
+            <p>{{ complaint.description }}</p>
+
+            <div class="complaint-meta">
+                <span><strong>Location:</strong> {{ complaint.location }}</span>
+                <span><strong>Reported:</strong> {{ complaint.created_at.strftime('%d %b %Y') }}</span>
+            </div>
+
+            <div class="photo-row">
+                {{ photo(complaint.image_filename, "Reported") }}
+                {{ photo(complaint.resolution_image_filename, "Your photo") }}
+            </div>
+
+            <div class="actions">
+
+                {% if complaint.status == "Assigned" %}
+
+                    <form action="{{ url_for('workers.start_work', complaint_id=complaint.id) }}" method="POST">
+                        <button type="submit" class="btn btn-small">
+                            <i class="fa-solid fa-play"></i> Start work
+                        </button>
+                    </form>
+
+                {% elif complaint.status == "In Progress" %}
+
+                    {% if complaint.worker_done %}
+
+                        <span class="muted">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                            Work done. Waiting for the admin to resolve it.
+                        </span>
+
+                    {% else %}
+
+                        <form
+                            class="inline-form"
+                            action="{{ url_for('workers.mark_done', complaint_id=complaint.id) }}"
+                            method="POST"
+                            enctype="multipart/form-data"
+                        >
+                            <input
+                                class="field"
+                                type="file"
+                                name="fixed_image"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                required
+                            >
+
+                            <button type="submit" class="btn btn-small">
+                                <i class="fa-solid fa-check"></i> Upload photo and mark done
+                            </button>
+                        </form>
+
+                    {% endif %}
+
+                {% elif complaint.status == "Resolved" %}
+
+                    <span class="muted"><i class="fa-solid fa-circle-check"></i> Completed</span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="empty">No complaints have been assigned to you yet.</div>
+
+    {% endfor %}
+
+</main>
+
+{% endblock %}

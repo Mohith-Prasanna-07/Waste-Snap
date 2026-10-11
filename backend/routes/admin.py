@@ -16,7 +16,12 @@ from db_helpers import (
     verify_complaint,
     get_workers,
     assign_complaint,
-    resolve_complaint
+    resolve_complaint,
+    get_companies,
+    get_resolved_without_payment,
+    get_payments,
+    create_payment,
+    mark_payment_paid
 )
 
 
@@ -58,7 +63,7 @@ def dashboard():
 # -----------------------------------------
 
 @admin_bp.route(
-    "/admin/verify/<int:complaint_id>",
+    "/admin/verify/<complaint_id>",
     methods=["POST"]
 )
 @login_required
@@ -92,7 +97,7 @@ def verify(complaint_id):
 # -----------------------------------------
 
 @admin_bp.route(
-    "/admin/assign/<int:complaint_id>",
+    "/admin/assign/<complaint_id>",
     methods=["POST"]
 )
 @login_required
@@ -103,10 +108,7 @@ def assign(complaint_id):
         abort(403)
 
     # Read the selected worker's ID
-    worker_id = request.form.get(
-        "worker_id",
-        type=int
-    )
+    worker_id = request.form.get("worker_id")
 
     # Assign the complaint using our helper
     success = assign_complaint(
@@ -135,7 +137,7 @@ def assign(complaint_id):
 # -----------------------------------------
 
 @admin_bp.route(
-    "/admin/resolve/<int:complaint_id>",
+    "/admin/resolve/<complaint_id>",
     methods=["POST"]
 )
 @login_required
@@ -145,7 +147,7 @@ def resolve(complaint_id):
     if current_user.role != "admin":
         abort(403)
 
-    # Update the complaint in MySQL
+    # Update the complaint in MongoDB
     success = resolve_complaint(complaint_id)
 
     if success:
@@ -162,3 +164,79 @@ def resolve(complaint_id):
 
     # Return to the Admin Dashboard
     return redirect(url_for("admin.dashboard"))
+
+
+
+# -----------------------------------------
+# ADMIN - PAYMENTS PAGE
+# -----------------------------------------
+
+@admin_bp.route("/admin/payments")
+@login_required
+def payments():
+
+    if current_user.role != "admin":
+        abort(403)
+
+    return render_template(
+        "admin_payments.html",
+        unpaid_complaints=get_resolved_without_payment(),
+        companies=get_companies(),
+        payments=get_payments()
+    )
+
+
+
+# -----------------------------------------
+# ADMIN - PAY A COMPANY FOR A RESOLVED COMPLAINT
+# -----------------------------------------
+
+@admin_bp.route(
+    "/admin/payments/create/<complaint_id>",
+    methods=["POST"]
+)
+@login_required
+def create_company_payment(complaint_id):
+
+    if current_user.role != "admin":
+        abort(403)
+
+    success = create_payment(
+        complaint_id,
+        request.form.get("company_id"),
+        request.form.get("amount", "")
+    )
+
+    if success:
+        flash("Payment created for the company.", "success")
+    else:
+        flash(
+            "Could not create the payment. Choose a company "
+            "and enter an amount above 0.",
+            "danger"
+        )
+
+    return redirect(url_for("admin.payments"))
+
+
+
+# -----------------------------------------
+# ADMIN - MARK A PAYMENT AS PAID
+# -----------------------------------------
+
+@admin_bp.route(
+    "/admin/payments/pay/<payment_id>",
+    methods=["POST"]
+)
+@login_required
+def pay(payment_id):
+
+    if current_user.role != "admin":
+        abort(403)
+
+    if mark_payment_paid(payment_id):
+        flash("Payment marked as paid.", "success")
+    else:
+        flash("Payment not found or already paid.", "warning")
+
+    return redirect(url_for("admin.payments"))

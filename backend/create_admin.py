@@ -1,8 +1,6 @@
 
 from app import app
-from models import db, User
-from db_helpers import get_user_by_email
-from werkzeug.security import generate_password_hash
+from db_helpers import get_user_by_email, create_user
 from getpass import getpass
 
 
@@ -29,16 +27,7 @@ with app.app_context():
         print("An account with this email already exists.")
 
     else:
-        # Create the admin user
-        admin = User(
-            name=name,
-            email=email,
-            password_hash=generate_password_hash(password),
-            role="admin"
-        )
-
-        # Save the user in MySQL
-        db.session.add(admin)
-        db.session.commit()
+        # Create the admin user and save it in MongoDB
+        create_user(name, email, password, "admin")
 
         print("Admin account created successfully!")

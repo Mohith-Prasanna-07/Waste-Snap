@@ -56,7 +56,7 @@ def dashboard():
 # -----------------------------------------
 
 @workers_bp.route(
-    "/worker/start/<int:complaint_id>",
+    "/worker/start/<complaint_id>",
     methods=["POST"]
 )
 @login_required
@@ -92,7 +92,7 @@ def start_work(complaint_id):
 # -----------------------------------------
 
 @workers_bp.route(
-    "/worker/done/<int:complaint_id>",
+    "/worker/done/<complaint_id>",
     methods=["POST"]
 )
 @login_required
@@ -141,7 +141,7 @@ def mark_done(complaint_id):
     image.save(file_path)
 
     try:
-        # Update complaint in MySQL
+        # Update complaint in MongoDB
         success = mark_work_done(
             complaint_id,
             current_user.id,

@@ -59,8 +59,8 @@ def register():
         return render_template("register.html")
 
     # Validate password
-    if len(password) < 6:
-        flash("Password must contain at least 6 characters.", "danger")
+    if len(password) < 8:
+        flash("Password must contain at least 8 characters.", "danger")
         return render_template("register.html")
 
     # Check for duplicate email

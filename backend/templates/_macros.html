@@ -1,0 +1,18 @@
+{# Small pieces shared by several pages #}
+
+{# Coloured badge for a complaint or payment status #}
+{% macro status_badge(status) %}
+    <span class="badge badge-{{ status | lower | replace(' ', '-') }}">{{ status }}</span>
+{% endmacro %}
+
+{# A photo with a small label above it #}
+{% macro photo(filename, label) %}
+    {% if filename %}
+        <div>
+            <span class="photo-label">{{ label }}</span>
+            <a href="{{ url_for('static', filename='uploads/' ~ filename) }}" target="_blank">
+                <img class="thumb" src="{{ url_for('static', filename='uploads/' ~ filename) }}" alt="{{ label }}">
+            </a>
+        </div>
+    {% endif %}
+{% endmacro %}

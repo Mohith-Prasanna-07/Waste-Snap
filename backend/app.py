@@ -5,15 +5,15 @@ from flask_login import (
     login_required,
     current_user
 )
-from sqlalchemy import text
 
-# Import database configuration and models
+# Import database configuration and connection
 from config import Config
-from models import db
+from models import init_db_connection, get_db
 
 # Import database helper
 from db_helpers import (
     get_user_by_id,
+    get_complaints_by_user,
     get_resolved_complaints_by_user
 )
 
@@ -23,6 +23,7 @@ from routes.complaints import complaints_bp
 
 from routes.admin import admin_bp
 from routes.workers import workers_bp
+from routes.company import company_bp
 
 # -----------------------------------------
 # 1. CREATE FLASK APPLICATION
@@ -38,10 +39,10 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 
 # -----------------------------------------
-# 2. CONNECT MYSQL DATABASE
+# 2. CONNECT MONGODB ATLAS
 # -----------------------------------------
 
-db.init_app(app)
+init_db_connection(app)
 
 
 # -----------------------------------------
@@ -56,7 +57,7 @@ login_manager.init_app(app)
 login_manager.login_view = "auth.login"
 
 
-# Load logged-in user from MySQL
+# Load logged-in user from MongoDB
 @login_manager.user_loader
 def load_user(user_id):
     return get_user_by_id(user_id)
@@ -78,6 +79,9 @@ app.register_blueprint(admin_bp)
 # Register Worker routes
 app.register_blueprint(workers_bp)
 
+# Register Company routes
+app.register_blueprint(company_bp)
+
 
 # -----------------------------------------
 # 5. HOME PAGE
@@ -85,12 +89,7 @@ app.register_blueprint(workers_bp)
 
 @app.route("/")
 def home():
-    return """
-    <h1>Welcome to WASTE SNAP!</h1>
-    <a href="/register">Register</a>
-    <a href="/login">Login</a>
-    """
-
+    return render_template("home.html")
 
 
 
@@ -114,38 +113,44 @@ def dashboard(role):
     if role == "worker":
         return redirect(url_for("workers.dashboard"))
 
+    # Redirect company
+    if role == "company":
+        return redirect(url_for("company.dashboard"))
+
     # Citizen dashboard
-    if role == "citizen":
+    complaints = get_complaints_by_user(current_user.id)
 
-        # Get this citizen's resolved complaints
-        resolved_complaints = get_resolved_complaints_by_user(
-            current_user.id
-        )
+    # Get this citizen's recently resolved complaints
+    resolved_complaints = get_resolved_complaints_by_user(
+        current_user.id
+    )
 
-        return render_template(
-            "dashboard.html",
-            resolved_complaints=resolved_complaints
-        )
-
-    # Company dashboard is still temporary
-    return render_template("dashboard.html")
+    return render_template(
+        "dashboard.html",
+        complaints=complaints,
+        resolved_complaints=resolved_complaints
+    )
 
 
 
 # -----------------------------------------
-# 7. TEST MYSQL CONNECTION
+# 7. TEST MONGODB CONNECTION (admins only)
 # -----------------------------------------
 
 @app.route("/db-check")
+@login_required
 def check_database():
 
-    try:
-        with db.engine.connect() as connection:
-            result = connection.execute(
-                text("SELECT DATABASE()")
-            ).scalar()
+    if current_user.role != "admin":
+        abort(403)
 
-        return f"Successfully connected to MySQL: {result}"
+    try:
+        get_db().command("ping")
+
+        return (
+            "Successfully connected to MongoDB: "
+            f"{get_db().name}"
+        )
 
     except Exception as error:
         app.logger.error("Database error: %s", error)
@@ -157,4 +162,4 @@ def check_database():
 # -----------------------------------------
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=app.config["DEBUG"])
