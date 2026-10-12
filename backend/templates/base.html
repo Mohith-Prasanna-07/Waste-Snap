@@ -54,6 +54,7 @@
                 {% elif current_user.role == "admin" %}
                     <a href="{{ url_for('admin.dashboard') }}">Complaints</a>
                     <a href="{{ url_for('admin.payments') }}">Payments</a>
+                    <a href="{{ url_for('admin.reviews') }}">Reviews</a>
 
                 {% elif current_user.role == "company" %}
                     <a href="{{ url_for('company.dashboard') }}">My payments</a>

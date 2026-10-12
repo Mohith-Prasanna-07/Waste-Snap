@@ -525,6 +525,204 @@ button.nav-login {
 }
 
 
+/* ---------- CHIPS (days existing, deadlines) ---------- */
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 3px 11px;
+
+    border-radius: 999px;
+
+    background: var(--amber-soft, #fff3d6);
+
+    color: #8a6410;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+.chip-red {
+    background: #fdeaea;
+
+    color: #a33b3b;
+}
+
+.chip-green {
+    background: #dcf6e6;
+
+    color: #14633a;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin: 8px 0;
+}
+
+
+/* ---------- STAR RATINGS ---------- */
+
+.stars {
+    color: #f2b01e;
+
+    white-space: nowrap;
+}
+
+/* Clickable stars: the radio buttons are hidden, the stars are labels.
+   The HTML lists 5 first so "all stars up to the chosen one" can be
+   coloured with the ~ selector. */
+.rating-input {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 4px;
+}
+
+.rating-input input {
+    position: absolute;
+    opacity: 0;
+
+    width: 1px;
+    height: 1px;
+}
+
+.rating-input label {
+    margin: 0;
+
+    color: #c3d1c9;
+
+    font-size: 26px;
+
+    cursor: pointer;
+}
+
+.rating-input label:hover,
+.rating-input label:hover ~ label,
+.rating-input input:checked ~ label {
+    color: #f2b01e;
+}
+
+.rating-input input:focus-visible + label {
+    outline: 2px solid var(--green-600);
+    outline-offset: 2px;
+}
+
+.feedback-box {
+    margin-top: 16px;
+    padding: 16px 18px;
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    background: var(--cream);
+}
+
+.feedback-box h4 {
+    margin: 0 0 8px;
+
+    font-size: 15px;
+}
+
+.hint {
+    margin-top: 6px;
+
+    color: var(--muted);
+
+    font-size: 12.5px;
+}
+
+
+/* ---------- FOOTER (the brand text must be light on the dark footer) ---------- */
+
+footer .brand-name {
+    color: #ffffff;
+}
+
+footer .brand small {
+    color: #a9c2b7;
+}
+
+
+/* ---------- EXTRA STATUSES, ALERTS, REJECT FORM ---------- */
+
+.badge-rejected { background: #fdeaea; color: #a33b3b; }
+.badge-on_hold  { background: #ece7fb; color: #5b3fa0; }
+
+.chip-blue {
+    background: #e1f0fb;
+
+    color: #1b5d8a;
+}
+
+.chip-purple {
+    background: #ece7fb;
+
+    color: #5b3fa0;
+}
+
+/* A complaint the admin has not answered for too long */
+.table tr.row-alert td {
+    background: #fff1f1;
+}
+
+.table tr.row-alert td:first-child {
+    box-shadow: inset 4px 0 0 #d64545;
+}
+
+details.reject {
+    margin-top: 8px;
+}
+
+details.reject summary {
+    display: inline-flex;
+
+    list-style: none;
+}
+
+details.reject summary::-webkit-details-marker {
+    display: none;
+}
+
+details.reject form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    margin-top: 8px;
+}
+
+.btn-danger {
+    background: #a33b3b;
+}
+
+.btn-danger:hover {
+    background: #8a2d2d;
+}
+
+.btn-quiet {
+    background: transparent;
+
+    border: 1px solid var(--border);
+
+    color: var(--green-900);
+}
+
+.review-grid {
+    display: grid;
+    gap: 16px;
+}
+
+.small {
+    font-size: 13px;
+}
+
+
 /* ---------- RESPONSIVE ---------- */
 
 @media (max-width: 800px) {

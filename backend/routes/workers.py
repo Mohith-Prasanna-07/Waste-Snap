@@ -1,4 +1,5 @@
 
+import hashlib
 import os
 from uuid import uuid4
 
@@ -20,7 +21,14 @@ from flask_login import login_required, current_user
 from db_helpers import (
     get_worker_complaints,
     start_work_on_complaint,
-    mark_work_done
+    mark_work_done,
+    worker_summary,
+    photo_already_used,
+    log_violation,
+    DEADLINE_DAYS,
+    LATE_PENALTY,
+    RATING_PENALTY,
+    START_WARNING_HOURS
 )
 
 
@@ -47,7 +55,12 @@ def dashboard():
     # Send complaints to the HTML page
     return render_template(
         "worker_dashboard.html",
-        complaints=complaints
+        complaints=complaints,
+        summary=worker_summary(complaints),
+        deadline_days=DEADLINE_DAYS,
+        late_penalty=LATE_PENALTY,
+        rating_penalty=RATING_PENALTY,
+        start_hours=START_WARNING_HOURS
     )
 
 
@@ -125,6 +138,24 @@ def mark_done(complaint_id):
         flash("Only JPG, PNG and WEBP images are allowed.", "danger")
         return redirect(url_for("workers.dashboard"))
 
+    # The proof must be a NEW photo: not the citizen's photo,
+    # and not a photo already used for another job
+    photo_hash = hashlib.sha256(image.read()).hexdigest()
+    image.stream.seek(0)
+
+    if photo_already_used(photo_hash, complaint_id):
+        log_violation(
+            current_user.id, "duplicate_photo", complaint_id,
+            "Tried to upload a photo that was already used"
+        )
+        flash(
+            "This photo has already been used (as a report photo or as "
+            "proof for a job). Please upload a new photo of the cleaned "
+            "place. This attempt has been recorded.",
+            "danger"
+        )
+        return redirect(url_for("workers.dashboard"))
+
     # Generate a unique filename
     filename = f"{uuid4().hex}.{extension}"
 
@@ -145,7 +176,8 @@ def mark_done(complaint_id):
         success = mark_work_done(
             complaint_id,
             current_user.id,
-            filename
+            filename,
+            photo_hash
         )
 
     except Exception:

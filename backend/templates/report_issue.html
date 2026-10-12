@@ -13,6 +13,21 @@
         </div>
     </div>
 
+    {% if strikes >= strike_limit %}
+        <div class="flash flash-danger">
+            Reporting is paused: {{ strike_limit }} of your complaints were rejected as invalid recently.
+        </div>
+    {% elif strikes > 0 %}
+        <div class="flash flash-warning">
+            Warning: {{ strikes }} of your complaints {{ 'was' if strikes == 1 else 'were' }} rejected as invalid.
+            After {{ strike_limit }} strikes you cannot report for a while. Please report only real problems.
+        </div>
+    {% endif %}
+
+    <p class="muted" style="margin-bottom:14px">
+        You can send {{ max_reports }} reports per day. Left today: <strong>{{ reports_left }}</strong>.
+    </p>
+
     <div class="card">
 
         <form
@@ -44,6 +59,26 @@
                     placeholder="Street or area"
                     required
                 >
+            </div>
+
+            <div class="form-group">
+                <label for="days_existing">How many days has this problem existed?</label>
+
+                <input
+                    type="number"
+                    id="days_existing"
+                    name="days_existing"
+                    min="0"
+                    max="3650"
+                    step="1"
+                    value="0"
+                    required
+                >
+
+                <p class="hint">
+                    Enter 0 if it just appeared. This number keeps counting
+                    up by one every day until the problem is resolved.
+                </p>
             </div>
 
             <div class="form-group">

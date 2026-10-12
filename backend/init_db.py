@@ -22,4 +22,8 @@ with app.app_context():
     database.payments.create_index("complaint_id", unique=True)
     database.payments.create_index("company_id")
 
+    # Violation log (strikes, warnings)
+    database.violations.create_index("user_id")
+    database.violations.create_index("kind")
+
     print("WASTE SNAP database indexes created!")

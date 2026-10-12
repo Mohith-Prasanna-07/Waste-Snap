@@ -43,19 +43,20 @@ with app.app_context():
         {"user_id": to_object_id(citizen.id)}
     ) == 0:
 
+        # (type, location, description, days it had existed when reported)
         samples = [
             ("Garbage accumulation", "Market Road, near the bus stop",
-             "Garbage has not been collected for a week."),
+             "Garbage has not been collected for a week.", 7),
             ("Overflowing bin", "Lake View Park entrance",
-             "The bin is overflowing and attracting stray dogs."),
+             "The bin is overflowing and attracting stray dogs.", 3),
             ("Illegal dumping", "Sector 4, behind the school",
-             "Construction debris dumped on the roadside."),
+             "Construction debris dumped on the roadside.", 14),
         ]
 
-        for index, (issue_type, location, description) in enumerate(samples):
+        for index, (issue_type, location, description, days) in enumerate(samples):
 
             complaint = create_complaint(
-                citizen.id, issue_type, description, location, None
+                citizen.id, issue_type, description, location, None, days
             )
 
             # Spread the dates out a little

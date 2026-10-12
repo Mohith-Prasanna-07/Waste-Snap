@@ -14,7 +14,10 @@ from models import init_db_connection, get_db
 from db_helpers import (
     get_user_by_id,
     get_complaints_by_user,
-    get_resolved_complaints_by_user
+    get_resolved_complaints_by_user,
+    count_strikes,
+    STRIKE_LIMIT,
+    STRIKE_DAYS
 )
 
 # Import our route Blueprints
@@ -128,7 +131,10 @@ def dashboard(role):
     return render_template(
         "dashboard.html",
         complaints=complaints,
-        resolved_complaints=resolved_complaints
+        resolved_complaints=resolved_complaints,
+        strikes=count_strikes(current_user.id),
+        strike_limit=STRIKE_LIMIT,
+        strike_days=STRIKE_DAYS
     )
 
 

@@ -25,12 +25,16 @@ def dashboard():
     payments = get_payments(current_user.id)
 
     pending_total = sum(
-        payment["amount"] for payment in payments
+        payment["net_amount"] for payment in payments
         if payment["status"] == "pending"
     )
 
+    penalty_total = sum(
+        payment["penalty"] for payment in payments
+    )
+
     paid_total = sum(
-        payment["amount"] for payment in payments
+        payment["net_amount"] for payment in payments
         if payment["status"] == "paid"
     )
 
@@ -38,5 +42,6 @@ def dashboard():
         "company_dashboard.html",
         payments=payments,
         pending_total=pending_total,
-        paid_total=paid_total
+        paid_total=paid_total,
+        penalty_total=penalty_total
     )

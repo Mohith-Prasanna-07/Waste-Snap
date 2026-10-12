@@ -144,11 +144,11 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 
   <div class="grid">
     <div class="card"><h4><span class="tag t-green">Citizen</span></h4>
-      <p>Signs up on the website. Reports problems with a photo. Follows each report until it is resolved.</p></div>
+      <p>Signs up on the website. Reports problems with a photo and says how many days the problem has existed (a counter that grows every day). Follows each report, and rates the cleanup once it is resolved.</p></div>
     <div class="card"><h4><span class="tag t-blue">Admin</span></h4>
       <p>The manager. Checks (verifies) new reports, assigns them to a worker, and resolves them once the work is proved. Also pays companies.</p></div>
     <div class="card"><h4><span class="tag t-amber">Worker</span></h4>
-      <p>Does the cleaning. Sees only the tasks given to them, starts the work, and uploads an "after" photo.</p></div>
+      <p>Does the cleaning. Sees only the tasks given to them, starts the work, and uploads an "after" photo. Has 7 days per job; finishing late costs ₹50.</p></div>
     <div class="card"><h4><span class="tag t-purple">Company</span></h4>
       <p>A contractor. After a complaint is resolved, the admin creates a payment for the company. The company sees what it is owed or has been paid.</p></div>
   </div>
@@ -271,7 +271,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
       <li><b>app.py</b> <span class="tag t-green">start here</span>: creates the Flask app, connects the database, plugs in all the routes, and defines the home page and the role redirect.</li>
       <li><b>config.py</b>: reads settings from <code>.env</code>.</li>
       <li><b>models.py</b>: the database connection and the <code>User</code> class that Flask-Login needs.</li>
-      <li><b>db_helpers.py</b>: every function that reads or writes data (create a complaint, verify, assign, create a payment...).</li>
+      <li><b>db_helpers.py</b>: every function that reads or writes data (create a complaint, verify, assign, create a payment...). The rules <code>DEADLINE_DAYS = 7</code> and <code>LATE_PENALTY = 50</code> are at its top.</li>
       <li><b>requirements.txt</b>: the list of Python packages to install.</li>
       <li><b>init_db.py</b>: run once. Creates database indexes (for example, "no two users with the same email").</li>
       <li><b>create_admin.py, create_worker.py, create_company.py</b>: ask for a name, email and password and create that kind of account. Citizens sign up on the website instead.</li>
@@ -293,7 +293,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
       <li><b>login.html, register.html</b>: the sign-in and sign-up forms.</li>
       <li><b>dashboard.html, report_issue.html, my_complaints.html</b>: citizen pages.</li>
       <li><b>worker_dashboard.html</b>: the worker's tasks.</li>
-      <li><b>admin_dashboard.html, admin_payments.html</b>: admin pages.</li>
+      <li><b>admin_dashboard.html, admin_payments.html, admin_reviews.html</b>: admin pages (complaints, payments, low-rating reviews and the violation log).</li>
       <li><b>company_dashboard.html</b>: the company's payments.</li>
       <li><b>_macros.html</b>: two small reusable pieces: the coloured status badge and the labelled photo.</li>
     </ul></div>
@@ -384,6 +384,9 @@ def verify(complaint_id):
     <tr><td><code>/report</code>, <code>/my-complaints</code></td><td>citizen</td><td>Report an issue and list your reports</td></tr>
     <tr><td><code>/admin</code> and <code>/admin/verify|assign|resolve/&lt;id&gt;</code></td><td>admin</td><td>Manage complaints</td></tr>
     <tr><td><code>/admin/payments</code> and <code>/admin/payments/create|pay/&lt;id&gt;</code></td><td>admin</td><td>Create and settle payments</td></tr>
+    <tr><td><code>/admin/reject/&lt;id&gt;</code></td><td>admin</td><td>Reject an invalid or duplicate complaint</td></tr>
+    <tr><td><code>/admin/reviews</code> and <code>/admin/reviews/&lt;id&gt;/decide</code></td><td>admin</td><td>Low-rating reviews and the violation log</td></tr>
+    <tr><td><code>/complaints/&lt;id&gt;/feedback</code> and <code>/complaints/&lt;id&gt;/reopen</code></td><td>citizen</td><td>Rate a resolved complaint, or reopen it</td></tr>
     <tr><td><code>/worker</code> and <code>/worker/start|done/&lt;id&gt;</code></td><td>worker</td><td>Start work, upload the proof photo</td></tr>
     <tr><td><code>/company</code></td><td>company</td><td>See your payments</td></tr>
     <tr><td><code>/db-check</code></td><td>admin</td><td>Test the database connection</td></tr>
@@ -448,10 +451,17 @@ def verify(complaint_id):
   <p class="lead">MongoDB stores <b>documents</b> (like small JSON objects) in <b>collections</b> (like folders of documents). WasteSnap has three collections.</p>
 
   <figure>
-    <svg viewBox="0 0 900 420" role="img" aria-label="Collections users, complaints and payments and how they link">
+    <svg viewBox="0 0 900 640" role="img" aria-label="Collections users, complaints and payments and how they link">
       <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
 
       <rect class="g" x="20" y="70" width="230" height="250" rx="12"/>
+      <rect class="a" x="20" y="350" width="230" height="140" rx="12"/>
+      <text class="t" x="40" y="376">violations</text>
+      <text class="s" x="40" y="402">user_id, kind, complaint_id</text>
+      <text class="s" x="40" y="424">note, created_at</text>
+      <text class="s" x="40" y="450">kinds: invalid_complaint,</text>
+      <text class="s" x="40" y="468">duplicate_photo, reopened,</text>
+      <text class="s" x="40" y="486">low_rating_penalty</text>
       <text class="t" x="40" y="96">users</text>
       <text class="s" x="40" y="124">_id  (auto, unique)</text>
       <text class="s" x="40" y="146">name</text>
@@ -461,7 +471,7 @@ def verify(complaint_id):
       <text class="s" x="40" y="230">      | admin | company</text>
       <text class="s" x="40" y="252">created_at</text>
 
-      <rect class="b" x="330" y="70" width="270" height="320" rx="12"/>
+      <rect class="b" x="330" y="70" width="270" height="540" rx="12"/>
       <text class="t" x="350" y="96">complaints</text>
       <text class="s" x="350" y="124">_id</text>
       <text class="s" x="350" y="146">user_id  (the citizen)</text>
@@ -471,18 +481,32 @@ def verify(complaint_id):
       <text class="s" x="350" y="234">assigned_worker_id</text>
       <text class="s" x="350" y="256">worker_done  (true / false)</text>
       <text class="s" x="350" y="278">resolution_image_filename</text>
-      <text class="s" x="350" y="300">created_at, updated_at</text>
+      <text class="s" x="350" y="300">days_existing  (entered by citizen)</text>
+      <text class="s" x="350" y="322">assigned_at, deadline  (+7 days)</text>
+      <text class="s" x="350" y="344">worker_done_at, was_late</text>
+      <text class="s" x="350" y="366">resolved_at</text>
+      <text class="s" x="350" y="388">feedback_rating (1-5)</text>
+      <text class="s" x="350" y="410">feedback_comment, feedback_at</text>
+      <text class="s" x="350" y="432">rating_penalty (pending / approved</text>
+      <text class="s" x="350" y="454">     / dismissed)</text>
+      <text class="s" x="350" y="476">reopened, reopen_reason</text>
+      <text class="s" x="350" y="498">image_hash, resolution_image_hash</text>
+      <text class="s" x="350" y="520">possible_duplicate_of, location_key</text>
+      <text class="s" x="350" y="542">rejected_reason, rejected_note</text>
+      <text class="s" x="350" y="564">created_at, updated_at</text>
 
-      <rect class="p" x="680" y="70" width="200" height="270" rx="12"/>
+      <rect class="p" x="680" y="70" width="200" height="310" rx="12"/>
       <text class="t" x="700" y="96">payments</text>
       <text class="s" x="700" y="124">_id</text>
       <text class="s" x="700" y="146">complaint_id (unique)</text>
       <text class="s" x="700" y="168">company_id</text>
       <text class="s" x="700" y="190">worker_id</text>
       <text class="s" x="700" y="212">amount</text>
-      <text class="s" x="700" y="234">status: pending | paid</text>
-      <text class="s" x="700" y="256">reference  PAY-…</text>
-      <text class="s" x="700" y="278">created_at, paid_at</text>
+      <text class="s" x="700" y="234">penalty  (₹50 if late)</text>
+      <text class="s" x="700" y="256">net_amount  (after penalty)</text>
+      <text class="s" x="700" y="278">status: pending | paid | on_hold</text>
+      <text class="s" x="700" y="300">reference  PAY-…</text>
+      <text class="s" x="700" y="322">created_at, paid_at</text>
 
       <path class="ar" d="M330 146H250" marker-end="url(#ah)"/>
       <path class="ar" d="M330 234 C290 234 290 206 252 206" marker-end="url(#ah)"/>
@@ -499,6 +523,7 @@ def verify(complaint_id):
   <ul>
     <li><b>One users collection for everyone.</b> The <code>role</code> field decides what a person can do.</li>
     <li><b>Photos are not in the database.</b> Only file names are stored. The pictures live in <code>static/uploads/</code>.</li>
+    <li><b>A fourth collection, <code>violations</code></b>, is a log of strikes and warnings, written by <code>log_violation()</code> and read on the admin's Reviews page.</li>
     <li><b>Indexes</b> (created by <code>init_db.py</code>): <code>users.email</code> is unique (no duplicate accounts), and <code>payments.complaint_id</code> is unique (one complaint can be paid only once).</li>
     <li><b>ObjectId</b>: MongoDB's auto-generated id, a 24-character string like <code>65f1c2...</code>. Pages show only the last 6 characters (<code>#e8d914</code>) to keep them short.</li>
   </ul>
@@ -555,6 +580,37 @@ def verify(complaint_id):
     <tr><td>Finish</td><td>Worker</td><td>Upload photo and mark done</td><td>Must be <code>In Progress</code>, assigned to this worker, not already done, photo present.</td></tr>
     <tr><td>Resolve</td><td>Admin</td><td>Resolve</td><td>Must be <code>In Progress</code> with <code>worker_done</code> true and a proof photo.</td></tr>
   </table></div>
+
+  <h3>Deadlines, ratings and the days counter</h3>
+  <div class="grid">
+    <div class="card"><h4><span class="tag t-amber">Worker deadline</span></h4>
+      <p>When the admin assigns a complaint, <code>deadline</code> is set to 7 days later. Dashboards show "N days left" or "Overdue". If the worker uploads the proof photo after the deadline, <code>was_late</code> becomes true.</p></div>
+    <div class="card"><h4><span class="tag t-red">₹50 penalty</span></h4>
+      <p>When the admin creates the payment for a late job, ₹50 is taken off: <code>net_amount = amount - 50</code>. The admin sees the warning first, and the company sees the deduction.</p></div>
+    <div class="card"><h4><span class="tag t-green">Rating</span></h4>
+      <p>After a complaint is Resolved, its citizen can give 1 to 5 stars and an optional comment, <b>once</b>. The database update only matches if no rating exists yet, so a second try is refused.</p></div>
+    <div class="card"><h4><span class="tag t-blue">Days existing</span></h4>
+      <p>The citizen enters the days already passed. Each time a page loads, the app adds the days since the report was created, so the number rises by one daily. It stops at the resolved date.</p></div>
+  </div>
+  <pre><code># db_helpers.py: the counter is worked out on the fly, not stored
+existing_days = days_existing + (end_time.date() - created_at.date()).days</code></pre>
+
+  <h3>Rules that keep the system fair</h3>
+  <p>Beyond the deadline and the ₹50 penalty, there are rules for every role. Each is a small function in <code>db_helpers.py</code>, with the numbers kept as constants at the top of that file.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>Applies to</th><th>What happens</th></tr>
+    <tr><td>Low-rating penalty review</td><td>Worker (admin decides)</td><td>A 1-2 star rating creates a <b>pending review</b>. It does not cut pay by itself. The admin sees the comment and the worker's timing and clicks <b>Approve</b> (₹25 off the job's payment) or <b>Dismiss</b>. The payment cannot be paid while a review is pending.</td></tr>
+    <tr><td>Not started in time</td><td>Worker</td><td>Still "Assigned" after 48 hours: a warning appears for the worker and the admin. No money.</td></tr>
+    <tr><td>Duplicate proof photo</td><td>Worker</td><td>Each photo is fingerprinted (SHA-256). A proof photo that matches the citizen's photo, another job's proof, or an old rejected proof is refused and logged.</td></tr>
+    <tr><td>Reject the worker's work</td><td>Admin and worker</td><td>When a job is marked done, the admin can <b>Resolve</b> or <b>Reject work</b> with a reason. It goes back to the same worker with a new 3-day deadline, the rejected photo is blocked from re-upload, and it is logged against the worker. A job that was already late stays late.</td></tr>
+    <tr><td>Reopen a complaint</td><td>Citizen and worker</td><td>Within 3 days, once, before rating, and before the payment is paid: back to <code>In Progress</code> with a new 3-day deadline. The payment goes <code>on_hold</code> and the reopen is logged against the worker.</td></tr>
+    <tr><td>Invalid or fake complaint</td><td>Citizen</td><td>The admin rejects it. <b>Invalid</b> gives a strike; <b>duplicate</b> does not. 3 strikes in 90 days pause reporting.</td></tr>
+    <tr><td>Duplicate report</td><td>Citizen</td><td>Same type and place within 7 days: refused for the same citizen; flagged for the admin if it was someone else's.</td></tr>
+    <tr><td>Daily limit</td><td>Citizen</td><td>5 reports per day.</td></tr>
+    <tr><td>Admin response time</td><td>Admin</td><td>A complaint still "Submitted" after 48 hours turns red. An alert only.</td></tr>
+  </table></div>
+  <div class="note"><p><b>Why the admin has the final say on ratings:</b> a citizen can give 1 star for no good reason. Automatic pay cuts would then punish a worker who did everything right. The review step puts a human between the rating and the money.</p></div>
+  <p>Every strike and violation is saved in a <code>violations</code> collection, shown on the admin's <b>Reviews</b> page.</p>
 
   <h3>Who can see what</h3>
   <div class="scroll"><table>
@@ -661,6 +717,7 @@ def verify(complaint_id):
     <li>The amount must be above 0 and at most 1,000,000. It is read with Python's <code>Decimal</code> so values like <code>1500.50</code> are handled exactly.</li>
     <li>A company only sees <b>its own</b> payments. The admin alone can mark one as paid.</li>
     <li>The payment also stores the worker who did the job (<code>worker_id</code>), taken from the complaint.</li>
+    <li><b>Late penalty:</b> if the worker finished after the 7-day deadline, ₹50 is deducted. The payment keeps the full <code>amount</code>, the <code>penalty</code> and the <code>net_amount</code> the company receives. The amount must be more than the penalty.</li>
   </ul>
 </section>
 
@@ -686,6 +743,8 @@ def verify(complaint_id):
     <li><b>Phase 2, the front end.</b> Copied the friend's stylesheet, turned the landing page and login/register screens into Jinja templates, built the shared <code>base.html</code>, and redesigned the four dashboards to match.</li>
     <li><b>Phase 3, company and payments.</b> Added the <code>company</code> role, the payments collection, the admin payments page, and the company dashboard.</li>
     <li><b>Phase 4, polish.</b> Demo data script, README, AI setup file, line-ending settings, one password rule (8+ characters), an admin-only <code>/db-check</code>, and debug mode controlled from <code>.env</code>.</li>
+    <li><b>Second round of features.</b> Added the worker deadline (7 days) with a ₹50 penalty on the payment, citizen ratings and feedback, and the "days existing" counter.</li>
+    <li><b>Third round: rules and fairness.</b> Low-rating penalty with an admin review, not-started warnings, duplicate proof-photo detection, invalid-complaint strikes, duplicate-report and daily-limit checks, reopening, and an admin response-time alert. All covered by an automated test of more than 100 checks.</li>
     <li><b>Tested</b> the whole flow with an automated script against a fake in-memory MongoDB (30 checks), looked at the pages in a browser, then you ran it yourself and pushed it to GitHub.</li>
   </ol>
 </section>
@@ -723,7 +782,7 @@ python app.py                   # start the website</code></pre>
   <div class="grid">
     <div class="card"><h4><span class="tag t-amber">Limitation</span> Photos</h4><p>They are saved on the computer that ran the upload. Another laptop shares the database but does not have the image files.</p></div>
     <div class="card"><h4><span class="tag t-amber">Limitation</span> No CSRF protection</h4><p>A real site adds hidden tokens to every form (Flask-WTF) so other sites cannot trick a logged-in user into submitting one.</p></div>
-    <div class="card"><h4><span class="tag t-amber">Limitation</span> Simulated payments</h4><p>No payment gateway. Payments are just records.</p></div>
+    <div class="card"><h4><span class="tag t-amber">Limitation</span> Simulated payments</h4><p>No payment gateway. Payments are just records. The ₹50 penalty is taken off the job's payment, since workers do not have a separate salary in this demo.</p></div>
     <div class="card"><h4><span class="tag t-amber">Limitation</span> No password reset</h4><p>Or email verification, or rate limiting on login.</p></div>
   </div>
 

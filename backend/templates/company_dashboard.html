@@ -24,6 +24,10 @@
             <span>Paid</span>
         </div>
         <div class="stat-tile">
+            <strong>₹{{ "%.2f"|format(penalty_total) }}</strong>
+            <span>Late penalties deducted</span>
+        </div>
+        <div class="stat-tile">
             <strong>{{ payments | length }}</strong>
             <span>Total jobs</span>
         </div>
@@ -37,6 +41,8 @@
                     <th>Reference</th>
                     <th>Work</th>
                     <th>Amount</th>
+                    <th>Penalty</th>
+                    <th>You receive</th>
                     <th>Status</th>
                     <th>Created</th>
                     <th>Paid on</th>
@@ -54,6 +60,12 @@
                             <span class="muted">#{{ payment.complaint_ref }} · {{ payment.complaint_location }}</span>
                         </td>
                         <td>₹{{ "%.2f"|format(payment.amount) }}</td>
+                        <td>
+                            {% if payment.penalty %}
+                                <span class="chip chip-red" title="The worker finished after the deadline">-₹{{ "%.2f"|format(payment.penalty) }}</span>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td><strong>₹{{ "%.2f"|format(payment.net_amount) }}</strong></td>
                         <td>{{ status_badge(payment.status) }}</td>
                         <td>{{ payment.created_at.strftime('%d %b %Y') }}</td>
                         <td>{{ payment.paid_at.strftime('%d %b %Y') if payment.paid_at else "-" }}</td>
@@ -62,7 +74,7 @@
                 {% else %}
 
                     <tr>
-                        <td colspan="6" class="muted" style="text-align:center">No payments yet.</td>
+                        <td colspan="8" class="muted" style="text-align:center">No payments yet.</td>
                     </tr>
 
                 {% endfor %}

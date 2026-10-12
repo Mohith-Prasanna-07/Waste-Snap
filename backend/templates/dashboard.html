@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import status_badge %}
+{% from "_macros.html" import status_badge, age_chip %}
 
 {% block title %}Dashboard | WasteSnap{% endblock %}
 
@@ -18,13 +18,21 @@
         </a>
     </div>
 
+    {% if strikes > 0 %}
+        <div class="flash {{ 'flash-danger' if strikes >= strike_limit else 'flash-warning' }}">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            {{ strikes }} of {{ strike_limit }} strikes: complaints rejected as invalid in the last {{ strike_days }} days.
+            {% if strikes >= strike_limit %}Reporting is paused until the oldest strike expires.{% endif %}
+        </div>
+    {% endif %}
+
     <div class="stat-grid">
         <div class="stat-tile">
             <strong>{{ complaints | length }}</strong>
             <span>Reports submitted</span>
         </div>
         <div class="stat-tile">
-            <strong>{{ complaints | rejectattr('status', 'equalto', 'Resolved') | list | length }}</strong>
+            <strong>{{ complaints | rejectattr('status', 'in', ['Resolved', 'Rejected']) | list | length }}</strong>
             <span>Still open</span>
         </div>
         <div class="stat-tile">
@@ -32,6 +40,21 @@
             <span>Resolved</span>
         </div>
     </div>
+
+    {% set waiting = complaints | selectattr('status', 'equalto', 'Resolved') | rejectattr('feedback_rating') | list %}
+
+    {% if waiting %}
+        <div class="card">
+            <h2><i class="fa-solid fa-star"></i> Rate your resolved complaints</h2>
+            <p class="muted">
+                {{ waiting | length }} resolved complaint{{ '' if waiting | length == 1 else 's' }}
+                {{ 'is' if waiting | length == 1 else 'are' }} waiting for your feedback.
+            </p>
+            <div class="actions">
+                <a href="{{ url_for('complaints.my_complaints') }}" class="btn btn-small">Give feedback</a>
+            </div>
+        </div>
+    {% endif %}
 
     {% if resolved_complaints %}
         <div class="card">
@@ -59,7 +82,10 @@
                     <strong>{{ complaint.type }}</strong>
                     <div class="muted">{{ complaint.location }}</div>
                 </div>
-                {{ status_badge(complaint.status) }}
+                <div>
+                    {{ status_badge(complaint.status) }}
+                    <div style="margin-top:6px;text-align:right">{{ age_chip(complaint.existing_days) }}</div>
+                </div>
             </div>
         {% else %}
             <p class="muted">You have not reported anything yet.</p>
